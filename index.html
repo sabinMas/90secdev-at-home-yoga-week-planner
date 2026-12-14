@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yoga Week Planner</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-2: #222634;
+    --accent: #8b7cf6;
+    --accent-2: #5eead4;
+    --text: #e8e9ee;
+    --muted: #9aa0b0;
+    --done: #34d399;
+    --border: #2b2f3d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding: 16px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  header { text-align: center; padding: 12px 0 4px; }
+  h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.5px; }
+  h1 .leaf { color: var(--accent-2); }
+  .sub { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+  .controls {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin: 16px 0;
+  }
+  .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .levels { display: flex; gap: 8px; margin-bottom: 14px; }
+  .level-btn {
+    flex: 1;
+    padding: 12px 6px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .level-btn.active {
+    background: linear-gradient(135deg, var(--accent), #6d5ee0);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .generate {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-2), #3dd5b8);
+    color: #06211b;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .generate:active { transform: scale(0.99); }
+
+  .streak {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .streak .flame { font-size: 1.8rem; }
+  .streak .num { font-size: 1.8rem; font-weight: 800; color: var(--accent-2); }
+  .streak .txt { color: var(--muted); font-size: 0.9rem; }
+
+  .day {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .day.rest { opacity: 0.85; }
+  .day.done { border-color: var(--done); }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .day-name { font-size: 0.8rem; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+  .day-dur { font-size: 0.85rem; color: var(--muted); }
+  .dur-input {
+    width: 48px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px 6px;
+    font-size: 0.85rem;
+    text-align: center;
+    font-family: inherit;
+  }
+  .dur-input:focus { outline: none; border-color: var(--accent); }
+
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .progress-top .pct { color: var(--accent-2); font-weight: 700; }
+  .progress-track { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; }
+  .progress-fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    border-radius: 999px;
+    transition: width 0.3s ease;
+  }
+  .day-title { font-size: 1.15rem; font-weight: 700; margin: 2px 0 12px; }
+
+  .video {
+    position: relative;
+    width: 100%;
+    padding-bottom: 56.25%;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+    margin-bottom: 12px;
+  }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .complete-btn {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    border-radius: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .complete-btn.done {
+    background: var(--done);
+    border-color: var(--done);
+    color: #04150f;
+  }
+  .rest-badge {
+    display: inline-block;
+    background: var(--card-2);
+    color: var(--muted);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+  footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 20px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="leaf">🌿</span> Yoga Week Planner</h1>
+  <div class="sub">Pick a level, generate your week, build a streak.</div>
+</header>
+
+<div class="controls">
+  <div class="label">Your level</div>
+  <div class="levels" id="levels">
+    <button class="level-btn" data-level="Beginner">Beginner</button>
+    <button class="level-btn" data-level="Intermediate">Intermediate</button>
+    <button class="level-btn" data-level="Advanced">Advanced</button>
+  </div>
+  <button class="generate" id="generateBtn">Generate Week</button>
+</div>
+
+<div class="streak">
+  <span class="flame">🔥</span>
+  <span class="num" id="streakNum">0</span>
+  <span class="txt">day streak · <span id="totalDone">0</span> sessions done</span>
+</div>
+
+<div class="progress-wrap" id="progressWrap" hidden>
+  <div class="progress-top">
+    <span>This week's progress</span>
+    <span><span class="pct" id="progressLabel">0 / 0</span></span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+
+<div id="week">
+  <div class="empty">No plan yet — pick a level and tap <b>Generate Week</b>.</div>
+</div>
+
+<footer>Saved automatically in your browser. 🧘</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var VIDEO_ID = "aqz-KE-bpKQ";
+  var DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  var STORE_KEY = "yogaWeekPlanner.v1";
+
+  // Class pools per level. Each has a title and duration (minutes).
+  var POOLS = {
+    Beginner: [
+      { t: "Gentle Morning Flow", d: 20 },
+      { t: "Foundations & Breath", d: 25 },
+      { t: "Hips & Hamstrings", d: 20 },
+      { t: "Sun Salutation Basics", d: 30 },
+      { t: "Relax & Restore", d: 25 },
+      { t: "Balance for Beginners", d: 20 }
+    ],
+    Intermediate: [
+      { t: "Vinyasa Power Flow", d: 40 },
+      { t: "Core & Twists", d: 35 },
+      { t: "Backbend Builder", d: 40 },
+      { t: "Hip Opening Journey", d: 45 },
+      { t: "Strength & Balance", d: 40 },
+      { t: "Flow & Stretch", d: 35 }
+    ],
+    Advanced: [
+      { t: "Ashtanga Primary Series", d: 60 },
+      { t: "Arm Balance Intensive", d: 55 },
+      { t: "Deep Backbends", d: 50 },
+      { t: "Inversions Practice", d: 55 },
+      { t: "Power Vinyasa 75", d: 75 },
+      { t: "Advanced Hip & Splits", d: 60 }
+    ]
+  };
+
+  var state = load() || { level: null, plan: null, done: {}, streak: 0, total: 0 };
+
+  // Migrate legacy data: done used to be { index: true }; now it stores the
+  // completion date { index: "YYYY-MM-DD" } so the streak can be recomputed.
+  if (state.done) {
+    Object.keys(state.done).forEach(function (k) {
+      if (state.done[k] === true) state.done[k] = state.lastDone || todayKey();
+    });
+  }
+
+  var weekEl = document.getElementById("week");
+  var levelsEl = document.getElementById("levels");
+  var streakNumEl = document.getElementById("streakNum");
+  var totalDoneEl = document.getElementById("totalDone");
+  var progressWrapEl = document.getElementById("progressWrap");
+  var progressFillEl = document.getElementById("progressFill");
+  var progressLabelEl = document.getElementById("progressLabel");
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)); }
+    catch (e) { return null; }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch (e) {}
+  }
+
+  // Pick a random subset so the week varies each generation.
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
+  }
+
+  function generate(level) {
+    var classes = shuffle(POOLS[level]);
+    // Randomly place one rest day (not Monday, so the week starts active).
+    var restIndex = 1 + Math.floor(Math.random() * 6);
+    var plan = [];
+    var ci = 0;
+    for (var i = 0; i < 7; i++) {
+      if (i === restIndex) {
+        plan.push({ rest: true });
+      } else {
+        plan.push({ rest: false, title: classes[ci % classes.length].t, dur: classes[ci % classes.length].d });
+        ci++;
+      }
+    }
+    state.level = level;
+    state.plan = plan;
+    state.done = {};
+    save();
+    render();
+  }
+
+  // YYYY-MM-DD for today, local time.
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function daysBetween(a, b) {
+    var da = new Date(a + "T00:00:00");
+    var db = new Date(b + "T00:00:00");
+    return Math.round((db - da) / 86400000);
+  }
+
+  function toggleComplete(index) {
+    if (state.done[index]) {
+      delete state.done[index];          // uncheck
+    } else {
+      state.done[index] = todayKey();     // check — record the day
+    }
+    recalc();
+    save();
+    render();
+  }
+
+  // Derive total + current streak purely from the recorded completion dates,
+  // so unchecking a day visibly updates (and can reset) the streak.
+  function recalc() {
+    state.total = Object.keys(state.done).length;
+
+    var seen = {};
+    Object.keys(state.done).forEach(function (k) { seen[state.done[k]] = true; });
+    var dates = Object.keys(seen).sort(); // ISO date strings sort chronologically
+
+    if (!dates.length) { state.streak = 0; return; }
+    var streak = 1;
+    for (var i = dates.length - 1; i > 0; i--) {
+      if (daysBetween(dates[i - 1], dates[i]) === 1) streak++;
+      else break;
+    }
+    state.streak = streak;
+  }
+
+  function render() {
+    // level buttons
+    var btns = levelsEl.querySelectorAll(".level-btn");
+    btns.forEach(function (b) {
+      b.classList.toggle("active", b.dataset.level === state.level);
+    });
+
+    streakNumEl.textContent = state.streak || 0;
+    totalDoneEl.textContent = state.total || 0;
+
+    if (!state.plan) {
+      weekEl.innerHTML = '<div class="empty">No plan yet — pick a level and tap <b>Generate Week</b>.</div>';
+      progressWrapEl.hidden = true;
+      return;
+    }
+
+    // progress bar: completed days out of active (non-rest) days
+    var active = 0, completed = 0;
+    state.plan.forEach(function (day, i) {
+      if (!day.rest) { active++; if (state.done[i]) completed++; }
+    });
+    progressWrapEl.hidden = false;
+    progressLabelEl.textContent = completed + " / " + active + " days";
+    progressFillEl.style.width = active ? (completed / active * 100) + "%" : "0";
+
+    weekEl.innerHTML = "";
+    state.plan.forEach(function (day, i) {
+      var card = document.createElement("div");
+      card.className = "day" + (day.rest ? " rest" : "") + (state.done[i] ? " done" : "");
+
+      if (day.rest) {
+        card.innerHTML =
+          '<div class="day-head"><span class="day-name">' + DAYS[i] + '</span></div>' +
+          '<span class="rest-badge">Rest Day</span>' +
+          '<div class="day-title">Recovery & Rest 💤</div>' +
+          '<div style="color:var(--muted);font-size:0.9rem;">Take it easy. Stretch lightly, hydrate, and let your body recover.</div>';
+      } else {
+        card.innerHTML =
+          '<div class="day-head"><span class="day-name">' + DAYS[i] + '</span>' +
+          '<span class="day-dur"><input class="dur-input" type="number" min="1" max="240" ' +
+            'value="' + day.dur + '" data-i="' + i + '" aria-label="Duration in minutes"> min</span></div>' +
+          '<div class="day-title">' + day.title + '</div>' +
+          '<div class="video"><iframe loading="lazy" src="https://www.youtube-nocookie.com/embed/' + VIDEO_ID +
+            '" title="Yoga session" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>' +
+          '<button class="complete-btn' + (state.done[i] ? ' done' : '') + '" data-i="' + i + '">' +
+            (state.done[i] ? '✓ Completed — tap to undo' : 'Mark Complete') + '</button>';
+      }
+      weekEl.appendChild(card);
+    });
+
+    weekEl.querySelectorAll(".complete-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        toggleComplete(parseInt(btn.dataset.i, 10));
+      });
+    });
+
+    weekEl.querySelectorAll(".dur-input").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var i = parseInt(input.dataset.i, 10);
+        var v = Math.max(1, Math.min(240, parseInt(input.value, 10) || 1));
+        input.value = v;
+        state.plan[i].dur = v;
+        save();
+      });
+    });
+  }
+
+  // wire up controls
+  levelsEl.querySelectorAll(".level-btn").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.level = b.dataset.level;
+      // reflect selection immediately
+      levelsEl.querySelectorAll(".level-btn").forEach(function (x) {
+        x.classList.toggle("active", x === b);
+      });
+      save();
+    });
+  });
+
+  document.getElementById("generateBtn").addEventListener("click", function () {
+    if (!state.level) {
+      alert("Pick a level first 🙂");
+      return;
+    }
+    generate(state.level);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
